@@ -337,3 +337,54 @@
     font-size: 28px;
   }
 }
+
+@media (max-width: 600px) {
+  .landing-container {
+    padding: 24px 16px 100px;
+  }
+
+  .landing-section {
+    padding: 24px 0 40px;
+    gap: 28px;
+  }
+
+  .landing-title {
+    font-size: 30px;
+  }
+
+  .landing-description {
+    font-size: 16px;
+    margin-bottom: 24px;
+  }
+
+  .landing-buttons {
+    width: 100%;
+  }
+
+  .landing-buttons .btn-primary {
+    width: 100%;
+    height: auto;
+    min-height: 52px;
+    padding: 14px 20px;
+    text-align: center;
+  }
+
+  .section-title {
+    font-size: 26px;
+    margin-bottom: 28px;
+  }
+
+  .features-section,
+  .how-it-works-section {
+    padding: 36px 0 48px;
+  }
+
+  .feature-card,
+  .step-card {
+    padding: 24px 20px;
+  }
+
+  .final-banner h2 { font-size: 24px; }
+  .final-banner p { font-size: 16px; }
+  .btn-large { padding: 0 24px; font-size: 16px; }
+}
