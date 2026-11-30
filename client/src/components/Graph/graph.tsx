@@ -23,10 +23,12 @@ const PLACEHOLDER = "data:image/svg+xml;charset=utf-8," +
   );
 
 // tamaño de cada nodo
+const ROOT_SIZE = 50;   // nodo raiz
+const SHRINK = 0.80;    // cada nivel es un 80% del anterior
+const MIN_SIZE = 20;
+
 function sizeForLevel(nivel: number): number {
-  if (nivel === 0) return 50; // favoritas
-  if (nivel === 1) return 30;
-  return 22;
+  return Math.max(MIN_SIZE, Math.round(ROOT_SIZE * SHRINK ** Math.max(nivel, 0)));
 }
 
 // Convierte un nodo del servidor en un nodo de vis-network
