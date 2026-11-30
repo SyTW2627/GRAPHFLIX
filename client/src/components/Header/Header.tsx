@@ -19,9 +19,9 @@ function Header({ isLanding = false , isonboarding = false}) {
       {/* Enlaces centrales: solo visibles si isLanding es true */}
       {isLanding && (
         <nav className="navbar-links">
-          <a href="/sobre-nosotros" className="nav-link">
+          <Link to="/sobre-nosotros" className="nav-link">
             Sobre nosotros
-          </a>
+          </Link>
           <a href="#como-funciona" className="nav-link">
             Cómo funciona
           </a>

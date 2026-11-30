@@ -84,3 +84,41 @@
   color: #7C3AED;
   text-decoration: underline;
 }
+
+/* ---------- MÓVIL ---------- */
+@media (max-width: 768px) {
+  .navbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    row-gap: 8px;
+  }
+
+  .navbar-links {
+    order: 3;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    border-top: 1px solid #E5E5EA;
+    padding-top: 8px;
+  }
+
+  .navbar-brand { gap: 8px; }
+  .navbar-logo { width: 32px; height: 32px; }
+  .navbar-title { font-size: 22px; }
+
+  .navbar-actions { gap: 8px; }
+
+  .navbar .nav-btn {
+    height: 38px;
+    padding: 0 12px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 400px) {
+  .navbar-title { font-size: 20px; }
+  .navbar .nav-btn { padding: 0 10px; font-size: 12px; }
+}
