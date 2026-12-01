@@ -124,13 +124,6 @@ CREATE TABLE embedding_obra (
     embedding VECTOR(2048) NOT NULL
 );
 
-CREATE TABLE similitud_hibrida (
-    obra_origen_id  INTEGER NOT NULL REFERENCES obra(id_obra) ON DELETE CASCADE,
-    obra_destino_id INTEGER NOT NULL REFERENCES obra(id_obra) ON DELETE CASCADE,
-    puntuacion      REAL    NOT NULL,
-    PRIMARY KEY (obra_origen_id, obra_destino_id)
-);
-
 CREATE INDEX IF NOT EXISTS idx_genero_obra_id_obra
 ON genero_obra (id_obra);
 
