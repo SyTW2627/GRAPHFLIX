@@ -4,3 +4,5 @@ dist/
 *.log
 .DS_Storeserver/data/embedding_obra.csv
 server/src/data/embedding_obra.csv
+
+/server/data/embedding_obra.csv
