@@ -1,59 +1,93 @@
-
 name: Coveralls
 
 on:
   push:
+    branches:
+      - "**"
+
   pull_request:
-    branches: ["main"]
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  coverage:
+    name: Backend - Tests & Coverage
     runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: server
 
     services:
       postgres:
-        image: postgres:16
+        image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: usuario
+          POSTGRES_PASSWORD: graphflix_ci
           POSTGRES_DB: graphflix_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d graphflix_test"
+          --health-cmd "pg_isready -U usuario -d graphflix_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
 
     env:
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/graphflix_test
+      DATABASE_URL: postgres://usuario:graphflix_ci@localhost:5432/graphflix_test
+      TOKEN_SECRET_KEY: ci-test-secret-key-graphflix-2026-long-enough
+      CORS_ORIGIN: http://localhost:5173
       NODE_ENV: test
-      TOKEN_SECRET_KEY: coveralls-test-secret-key-graphflix-2026-long-enough
+      PORT: 3000
+      PGPASSWORD: graphflix_ci
 
     steps:
-      - name: Git checkout
-        uses: actions/checkout@v6
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
-        working-directory: server
         run: bun install --frozen-lockfile
 
-      - name: Install PostgreSQL client
+      - name: Prepare test environment
         run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
+          cat > .env.test << EOF
+          DATABASE_URL=$DATABASE_URL
+          TOKEN_SECRET_KEY=$TOKEN_SECRET_KEY
+          CORS_ORIGIN=$CORS_ORIGIN
+          NODE_ENV=$NODE_ENV
+          PORT=$PORT
+          EOF
+
+      - name: Verify test database
+        run: |
+          psql -h localhost \
+            -U usuario \
+            -d graphflix_test \
+            -c "SELECT current_database();"
 
       - name: Initialize test database
-        run: psql "$DATABASE_URL" -f server/src/db/schema.sql
+        run: |
+          psql -h localhost \
+            -U usuario \
+            -d graphflix_test \
+            -v ON_ERROR_STOP=1 \
+            -f src/db/schema.sql
 
-      - name: Generate coverage info
-        working-directory: server
-        run: bun run coverage:ci
+      - name: Typecheck
+        run: bun run typecheck
 
-      - name: Coveralls
+      - name: Generate coverage
+        run: bun run coverage
+
+      - name: Upload coverage to Coveralls
         uses: coverallsapp/github-action@v2.3.6
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
