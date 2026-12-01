@@ -14,7 +14,8 @@
     "db-init-dev": "docker exec -i graphflix_postgres psql -U usuario -d graphflix < src/db/schema.sql",
     "db-init-test": "docker exec -i graphflix_postgres psql -U usuario -d graphflix_test < src/db/schema.sql",
     "test": "bun --bun env-cmd -f .env.test vitest run --fileParallelism=false",
-    "coverage": "bun --bun env-cmd -f .env.test vitest run --coverage --fileParallelism=false"
+    "coverage": "bun --bun env-cmd -f .env.test vitest run --coverage --fileParallelism=false",
+    "coverage:ci": "bun --bun vitest run --coverage --fileParallelism=false"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

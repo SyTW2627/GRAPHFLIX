@@ -1,8 +1,8 @@
+
 name: Coveralls
 
 on:
   push:
-    branches: ["main"]
   pull_request:
     branches: ["main"]
 
@@ -37,20 +37,23 @@ jobs:
         uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
+        working-directory: server
         run: bun install --frozen-lockfile
 
-      - name: Initialize test database
+      - name: Install PostgreSQL client
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
-          psql "$DATABASE_URL" -f server/src/db/schema.sql
+
+      - name: Initialize test database
+        run: psql "$DATABASE_URL" -f server/src/db/schema.sql
 
       - name: Generate coverage info
         working-directory: server
-        run: bun run coverage
+        run: bun run coverage:ci
 
       - name: Coveralls
         uses: coverallsapp/github-action@v2.3.6
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          path-to-lcov: ./coverage/lcov.info
+          path-to-lcov: ./server/coverage/lcov.info
