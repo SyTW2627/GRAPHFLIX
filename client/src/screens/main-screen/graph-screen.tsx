@@ -32,6 +32,19 @@ function GraphScreen() {
   const [pendingFavoriteId, setPendingFavoriteId] = useState<number | null>(null);
   const [actionError, setActionError] = useState("");
 
+  // En movil
+  const isMobile = () => window.matchMedia("(max-width: 700px)").matches;
+
+  const toggleSidebar = () => {
+    if (!sidebarOpen && isMobile()) setFavoritesOpen(false);
+    setSidebarOpen((v) => !v);
+  };
+
+  const toggleFavorites = () => {
+    if (!favoritesOpen && isMobile()) setSidebarOpen(false);
+    setFavoritesOpen((v) => !v);
+  };
+
   useEffect(() => {
     const user = getStoreUSer();
     if (!user) {
@@ -196,7 +209,7 @@ function GraphScreen() {
       <div className="graph-layout">
         <SideBar
           isOpen={sidebarOpen}
-          onToggle={() => setSidebarOpen((v) => !v)}
+          onToggle={toggleSidebar}
           search={search}
           onSearchChange={setSearch}
           filters={filters}
@@ -215,7 +228,6 @@ function GraphScreen() {
 
         <main className="graph-main">
           <div className="graph-canvas">
-            {loading && <p className="graph-placeholder">Cargando grafo…</p>}
             {!loading && error && <p className="graph-placeholder graph-error">{error}</p>}
             {!loading && !error && graph && !hayPeliculas && (
               <p className="graph-placeholder">
@@ -223,7 +235,7 @@ function GraphScreen() {
               </p>
             )}
             {!loading && !error && graph && visibleGraph && hayPeliculas && summary.movies === 0 && (
-              <p className="graph-placeholder">Ninguna película cumple los filtros seleccionados.</p>
+              <p className="graph-placeholder graph-placeholder--center">Ninguna película cumple los filtros seleccionados.</p>
             )}
             {!loading && !error && graph && visibleGraph && hayPeliculas && summary.movies > 0 && (
               <>
@@ -240,7 +252,7 @@ function GraphScreen() {
 
         <FavoritePanel
           isOpen={favoritesOpen}
-          onToggle={() => setFavoritesOpen((v) => !v)}
+          onToggle={toggleFavorites}
           favorites={favorites}
           userId={getStoreUSer()?.id_usuario!}
           onRemoveFavorite={ async () => {
