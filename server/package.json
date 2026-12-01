@@ -10,21 +10,24 @@
     "ingest": "bun run scripts/seed.ts",
     "ingest-test": "bun --env-file=.env.test run scripts/seed.ts",
     "db:jaccard": "bun run src/scripts/calculate-jaccard.ts",
+    "import-embeddings": "docker exec -i graphflix_postgres psql -U usuario -d graphflix -c 'TRUNCATE TABLE embedding_obra' && docker exec -i graphflix_postgres psql -U usuario -d graphflix -c 'COPY embedding_obra FROM STDIN WITH (FORMAT CSV, HEADER TRUE)' < data/embedding_obra.csv",
     "db-init-dev": "docker exec -i graphflix_postgres psql -U usuario -d graphflix < src/db/schema.sql",
     "db-init-test": "docker exec -i graphflix_postgres psql -U usuario -d graphflix_test < src/db/schema.sql",
     "test": "bun --bun env-cmd -f .env.test vitest run --fileParallelism=false",
-    "coverage": "bun --bun env-cmd -f .env.test vitest run --coverage --fileParallelism=false"
+    "coverage": "bun --bun env-cmd -f .env.test vitest run --coverage --fileParallelism=false",
+    "coverage:ci": "bun --bun vitest run --coverage --fileParallelism=false"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/bcryptjs": "^2.4.6",
     "@types/bun": "latest",
     "@types/supertest": "^7.2.1",
+    "@vitest/coverage-istanbul": "5.0.5",
     "@vitest/coverage-v8": "5.0.5",
     "drizzle-kit": "^0.31.11",
     "env-cmd": "^11.0.0",
     "supertest": "^7.3.1",
-    "vitest": "^5.0.5"
+    "vitest": "5.0.5"
   },
   "peerDependencies": {
     "typescript": "^7"

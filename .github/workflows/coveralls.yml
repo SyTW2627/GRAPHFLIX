@@ -1,0 +1,94 @@
+name: Coveralls
+
+on:
+  push:
+    branches:
+      - "**"
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    name: Backend - Tests & Coverage
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: server
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: usuario
+          POSTGRES_PASSWORD: graphflix_ci
+          POSTGRES_DB: graphflix_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U usuario -d graphflix_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgres://usuario:graphflix_ci@localhost:5432/graphflix_test
+      TOKEN_SECRET_KEY: ci-test-secret-key-graphflix-2026-long-enough
+      CORS_ORIGIN: http://localhost:5173
+      NODE_ENV: test
+      PORT: 3000
+      PGPASSWORD: graphflix_ci
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Prepare test environment
+        run: |
+          cat > .env.test << EOF
+          DATABASE_URL=$DATABASE_URL
+          TOKEN_SECRET_KEY=$TOKEN_SECRET_KEY
+          CORS_ORIGIN=$CORS_ORIGIN
+          NODE_ENV=$NODE_ENV
+          PORT=$PORT
+          EOF
+
+      - name: Verify test database
+        run: |
+          psql -h localhost \
+            -U usuario \
+            -d graphflix_test \
+            -c "SELECT current_database();"
+
+      - name: Initialize test database
+        run: |
+          psql -h localhost \
+            -U usuario \
+            -d graphflix_test \
+            -v ON_ERROR_STOP=1 \
+            -f src/db/schema.sql
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Generate coverage
+        run: bun run coverage
+
+      - name: Upload coverage to Coveralls
+        uses: coverallsapp/github-action@v2.3.6
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path-to-lcov: ./server/coverage/lcov.info
