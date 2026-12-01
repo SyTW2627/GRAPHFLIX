@@ -46,7 +46,8 @@ jobs:
           psql "$DATABASE_URL" -f server/src/db/schema.sql
 
       - name: Generate coverage info
-        run: bun --bun vitest run --coverage --fileParallelism=false
+        working-directory: server
+        run: bun run coverage
 
       - name: Coveralls
         uses: coverallsapp/github-action@v2.3.6
