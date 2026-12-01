@@ -4,7 +4,7 @@
   left: 0;
 
   width: 100%;
-  min-height: 50px;            /* min-height en vez de height: crece si hace falta */
+  min-height: 50px;           
   padding: 8px 16px;
   box-sizing: border-box;
 
@@ -17,13 +17,13 @@
 
   color: #77717F;
   font-size: 13px;
-  text-align: center;          /* centra también cuando hay dos líneas */
+  text-align: center;          
 
   z-index: 100;
 }
 
 .footer p {
-  margin: 0;                   /* quita el margen por defecto del <p> */
+  margin: 0;                   
   line-height: 1.4;
 }
 
