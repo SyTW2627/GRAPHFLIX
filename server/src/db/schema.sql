@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS vector;
+
 CREATE TABLE IF NOT EXISTS usuario (
     id_usuario SERIAL PRIMARY KEY,
     nombre_usuario VARCHAR(50) NOT NULL UNIQUE,
@@ -114,6 +116,19 @@ CREATE TABLE IF NOT EXISTS similitud_obra (
         REFERENCES obra(id_obra) ON DELETE CASCADE,
     CONSTRAINT fk_obra_destino FOREIGN KEY (obra_destino_id) 
         REFERENCES obra(id_obra) ON DELETE CASCADE
+);
+
+CREATE TABLE embedding_obra (
+    id_obra INTEGER PRIMARY KEY
+        REFERENCES obra(id_obra) ON DELETE CASCADE,
+    embedding VECTOR(2048) NOT NULL
+);
+
+CREATE TABLE similitud_hibrida (
+    obra_origen_id  INTEGER NOT NULL REFERENCES obra(id_obra) ON DELETE CASCADE,
+    obra_destino_id INTEGER NOT NULL REFERENCES obra(id_obra) ON DELETE CASCADE,
+    puntuacion      REAL    NOT NULL,
+    PRIMARY KEY (obra_origen_id, obra_destino_id)
 );
 
 CREATE INDEX IF NOT EXISTS idx_genero_obra_id_obra
