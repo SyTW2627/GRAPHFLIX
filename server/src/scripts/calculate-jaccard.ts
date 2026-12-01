@@ -1,4 +1,5 @@
 
+
 import { sql } from '../db/db';
 import { MovieRepository } from '../modules/movies/MovieRepository';
 import { MovieService } from '../modules/movies/MovieService';
@@ -68,6 +69,12 @@ function jaccardPonderado(a: ConjuntoPonderado, b: ConjuntoPonderado): number | 
     const [pequeno, grande] = a.items.size <= b.items.size ? [a, b] : [b, a];
 
     let interseccion = 0;
+    for (const [elemento, peso] of pequeno.items) {
+        if (grande.items.has(elemento)) interseccion += peso;
+    }
+
+    const union = a.total + b.total - interseccion;
+    return union > 0 ? interseccion / union : null;
     for (const [elemento, peso] of pequeno.items) {
         if (grande.items.has(elemento)) interseccion += peso;
     }
@@ -343,10 +350,12 @@ async function calculateSimilarity() {
             const lote = resultados.slice(i, i + TAM_LOTE);
             await movieService.insertByBatchInSimilitudObra(lote);
             console.log(`Guardadas ${Math.min(i + TAM_LOTE, resultados.length)} / ${resultados.length}`);
+            console.log(`Guardadas ${Math.min(i + TAM_LOTE, resultados.length)} / ${resultados.length}`);
         }
 
         console.log("--------------------------------");
         console.log("Cálculo de similitud terminado.");
+        console.log(`Películas analizadas: ${peliculas.length}`);
         console.log(`Películas analizadas: ${peliculas.length}`);
         console.log(`Relaciones guardadas: ${resultados.length}`);
         console.log("--------------------------------");
