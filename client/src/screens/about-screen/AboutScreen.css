@@ -262,3 +262,66 @@ h2 {
     transform: rotate(90deg) translateX(5px);
   }
 }
+
+/* ---------- MÓVIL / TABLET ---------- */
+@media (max-width: 968px) {
+  .cards-problem-grid {
+    grid-template-columns: minmax(0, 1fr);   /* una sola columna */
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .solution-arrow {
+    padding: 4px 0;
+  }
+
+  .standard-card {
+    height: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .origin-container {
+    padding: 24px 16px 100px;
+  }
+
+  .origin-section {
+    padding: 24px 0 16px;
+  }
+
+  h1 { font-size: 30px; }
+  h2 { font-size: 24px; }
+
+  .normal-text {
+    font-size: 16px;
+  }
+
+  .about-section-block {
+    padding: 20px 0;
+  }
+
+  .standard-card {
+    padding: 24px 20px;
+  }
+
+  .standard-card h3,
+  .purpose-card h3 {
+    font-size: 20px;
+  }
+
+  .purpose-card {
+    padding: 20px 8px;
+  }
+
+  .philosophy-section {
+    padding: 32px 20px;
+  }
+
+  .philosophy-content h2 {
+    font-size: 22px;
+  }
+
+  .philosophy-content p {
+    font-size: 16px;
+  }
+}

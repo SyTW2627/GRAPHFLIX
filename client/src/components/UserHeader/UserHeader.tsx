@@ -86,7 +86,6 @@ function UserHeader() {
         {menuOpen && (
           <ul className="user-dropdown" role="menu">
             <li role="none">
-              {/** falta crear eso para la cuenta */}
               <Link
                 to="/perfil"
                 role="menuitem"
@@ -98,7 +97,6 @@ function UserHeader() {
             </li>
 
             <li role="none">
-               {/** aqui tambien hay que ponerle otro /ayuda */}
               <Link
                 to="/help"
                 role="menuitem"
