@@ -47,8 +47,8 @@ const PASADAS_REFINADO = 4;
 // - MAX_ROTACIONES: máximo de giros que se prueban por anillo (en vez de todos).
 // - TIEMPO_MAX_MS: tiempo máximo del refinado; al agotarse se queda con lo mejor
 //   encontrado hasta ese momento.
-const MAX_ROTACIONES = 36;
-const TIEMPO_MAX_MS = 1500;
+const MAX_ROTACIONES = 12;
+const TIEMPO_MAX_MS = 400;
 
 const DOS_PI = 2 * Math.PI;
 
@@ -388,6 +388,7 @@ export function calcularPosiciones(
             const saltoShift = Math.max(1, Math.ceil(n / MAX_ROTACIONES));
 
             for (let k = saltoShift; k < n; k += saltoShift) {
+                if (sinTiempo()) break;
                 for (let i = 0; i < n; i++) {
                     ids[i] = exigirDefinido(
                         base[(i + k) % n],

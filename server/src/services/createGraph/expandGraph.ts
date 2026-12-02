@@ -5,10 +5,20 @@ import { MovieService } from "../../modules/movies/MovieService";
 const movieService = new MovieService(new MovieRepository());
 
 const PROFUNDIDAD_MAXIMA = 3;
-const MAX_VECINOS_POR_NODO = 4;
+
+// Máximo de vecinos por nodo de la frontera en cada nivel (nivel 1, 2, 3...).
+// Decrece con la profundidad para que el grafo no explote: con [4, 2, 1]
+// salen como mucho ~21 nodos por favorita en vez de ~85.
+const VECINOS_POR_NIVEL = [4, 2, 1];
+
+// Tope global de películas recomendadas (sin contar las favoritas).
+// Se llena en orden de nivel y de puntuación, así que se quedan las mejores.
+const MAX_RECOMENDADAS = 150;
 
 export async function expandirGrafo(peliculasSemilla: Pelicula[]) {
     const idsSemilla = [...new Set(peliculasSemilla.map(p => Number(p.id_obra)))];
+    const setSemilla = new Set(idsSemilla);
+    const maxNodos = idsSemilla.length + MAX_RECOMENDADAS;
     const visitados = new Set<number>(idsSemilla);
     const relacionesVisitadas = new Set<string>();
     const idsPorNivel = new Map<number, number[]>([[0, idsSemilla]]);
@@ -23,6 +33,7 @@ export async function expandirGrafo(peliculasSemilla: Pelicula[]) {
         const fronteraSet = new Set(fronteraActual);
         const conteoPorObra = new Map<number, number>();
         const nuevosIdsNivel: number[] = [];
+        const maxVecinos = VECINOS_POR_NIVEL[nivel - 1] ?? 1;
 
         // Se buscan todas las relaciones de las peliculas de la frontera y se ordenan por puntuacion de forma descentente
         const relacionesNivel = await movieService.findSimilarityRelations(fronteraActual);
@@ -47,10 +58,15 @@ export async function expandirGrafo(peliculasSemilla: Pelicula[]) {
             const cDestino = conteoPorObra.get(destino) ?? 0;
 
             // Si las obras no están en el frontera set o ya hay demasiados nodos vecinos no lo coge y sigue
-            const aplicaOrigen = fronteraSet.has(origen) && cOrigen < MAX_VECINOS_POR_NODO;
-            const aplicaDestino = fronteraSet.has(destino) && cDestino < MAX_VECINOS_POR_NODO;
+            const aplicaOrigen = fronteraSet.has(origen) && cOrigen < maxVecinos;
+            const aplicaDestino = fronteraSet.has(destino) && cDestino < maxVecinos;
 
             if (!aplicaOrigen && !aplicaDestino) continue;
+
+            // Tope global: si esta relación añadiría películas nuevas por encima
+            // del límite, se descarta (las relaciones entre nodos ya presentes sí se admiten)
+            const nuevos = (visitados.has(origen) ? 0 : 1) + (visitados.has(destino) ? 0 : 1);
+            if (visitados.size + nuevos > maxNodos) continue;
 
             // Se actualiza el conteo por obra
             if (aplicaOrigen) conteoPorObra.set(origen, cOrigen + 1);
@@ -83,7 +99,7 @@ export async function expandirGrafo(peliculasSemilla: Pelicula[]) {
     }
 
     // Se quitan las peliculas que estaban en favoritas del const con el filtro
-    const idsRecomendados = [...visitados].filter(id => !idsSemilla.includes(id));
+    const idsRecomendados = [...visitados].filter(id => !setSemilla.has(id));
     const peliculasRecomendadas = ( idsRecomendados.length > 0 ? 
                                     await movieService.findMovies(idsRecomendados): []
     ) as unknown as Pelicula[];
