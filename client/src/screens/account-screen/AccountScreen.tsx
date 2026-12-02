@@ -75,14 +75,6 @@ function AccountScreen() {
     };
   }, []);
 
-  const handleBack = () => {
-    if (window.history.state && window.history.state.idx > 0) {
-      navigate(-1);
-    } else {
-      navigate("/"); // cambia por la ruta de inicio que uses
-    }
-  };
-
   const hasProfileChanges =
     username.trim() !== savedUsername || email.trim() !== savedEmail;
 
@@ -215,7 +207,7 @@ function AccountScreen() {
           <button
             type="button"
             className="account-back-button"
-            onClick={handleBack}
+            onClick={() => navigate("/grafo")}
           >
             <ArrowLeft size={18} />
             Volver al grafo

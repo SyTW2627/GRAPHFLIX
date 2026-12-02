@@ -83,15 +83,6 @@ const faqSections: FAQSection[] = [
 function HelpScreen() {
   const navigate = useNavigate();
 
-  const handleBack = () => {
-    // Si hay historial previo dentro de la app, volvemos; si no, vamos al inicio
-    if (window.history.state && window.history.state.idx > 0) {
-      navigate(-1);
-    } else {
-      navigate("/"); // cambia por la ruta de inicio que uses
-    }
-  };
-
   return (
     <>
     <UserHeader/>
@@ -104,7 +95,7 @@ function HelpScreen() {
           <button
             type="button"
             className="help-back-button"
-            onClick={handleBack}
+            onClick={() => navigate("/grafo")}
           >
             <ArrowLeft size={18} />
             Volver al grafo

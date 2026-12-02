@@ -109,7 +109,7 @@ function MovieScreen() {
       <main className="movie-main">
         <button className="movie-back" onClick={handleBack}>
           <ArrowLeft size={18} />
-          Volver al grafo
+          Volver
         </button>
 
         {loading && <p className="movie-message">Cargando película…</p>}
