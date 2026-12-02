@@ -137,5 +137,8 @@ ON saga_obra (id_obra);
 CREATE INDEX IF NOT EXISTS idx_nodo_id_mapa
 ON nodo (id_mapa);
 
-CREATE INDEX idx_similitud_destino
+CREATE INDEX IF NOT EXISTS idx_similitud_destino
 ON similitud_obra (obra_destino_id);
+
+CREATE INDEX IF NOT EXISTS idx_similitud_destino ON similitud_obra (obra_destino_id, puntuacion DESC);
+CREATE INDEX IF NOT EXISTS idx_similitud_origen  ON similitud_obra (obra_origen_id,  puntuacion DESC);

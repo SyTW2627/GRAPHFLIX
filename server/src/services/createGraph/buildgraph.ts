@@ -12,7 +12,6 @@ const movieService = new MovieService(movieRepository);
 
 
 export async function construirGrafo( peliculasSemilla: Pelicula[], idUsuario: number, tipoMapa: string, nombreMapa: string) {
-
     // 1. Expandir grafo
     const { idsSemilla, idsPorNivel, relacionesTotales, peliculasRecomendadas } = await expandirGrafo(peliculasSemilla);
 
@@ -28,7 +27,7 @@ export async function construirGrafo( peliculasSemilla: Pelicula[], idUsuario: n
                                                                 nombreMapa
                                                             );
 
-
+    
     // 4. Construir respuesta para el frontend
     const nodoPorObra = new Map( nodosGuardados.map(n => [ Number(n.id_obra), n ]) );
 
