@@ -19,4 +19,5 @@ export interface UpdateMap {
 export interface Arista {
     nodo_origen: number;
     nodo_destino: number;
+    puntuacion: number;
 }

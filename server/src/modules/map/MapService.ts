@@ -41,7 +41,7 @@ export class MapService {
     return this.mapRepository.delete(id);
   }
 
-  async createMapEdges(edges: { nodo_origen: number; nodo_destino: number }[]): Promise<Arista[]> {
+  async createMapEdges(edges: Arista[]): Promise<Arista[]> {
     if (edges.length === 0) {
       throw new Error("No se proporcionaron aristas para crear");
     }
@@ -106,11 +106,13 @@ export class MapService {
         const aristasCentrales = idsRaiz.map((idNodo) => ({
             source: 0,
             destiny: idNodo,
+            puntuacion: 1, // puntuación arbitraria para las aristas centrales
         }));
 
         const aristasSimilitud = aristasBD.map((a) => ({
             source: Number(a.nodo_origen),
             destiny: Number(a.nodo_destino),
+            puntuacion: Number(a.puntuacion),
         }));
 
         return {

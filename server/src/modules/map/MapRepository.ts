@@ -51,12 +51,12 @@ export class MapRepository {
         return result.length > 0;
     } 
 
-    async createEdges(edges: { nodo_origen: number; nodo_destino: number }[]): Promise<Arista[]> {
+    async createEdges(edges: { nodo_origen: number; nodo_destino: number; puntuacion: number }[]): Promise<Arista[]> {
         if (edges.length === 0) {
             throw new Error("No se proporcionaron aristas para crear");
         }
         const aristas = await sql`
-            INSERT INTO arista ${sql(edges, "nodo_origen", "nodo_destino")}
+            INSERT INTO arista ${sql(edges, "nodo_origen", "nodo_destino", "puntuacion")}
             RETURNING *;
         ` as Arista[];
         return aristas;
@@ -103,7 +103,7 @@ export class MapRepository {
 
     async getEdgesByMapId(mapId: number): Promise<Arista[]> {
         return await sql<Arista[]>`
-            SELECT DISTINCT a.nodo_origen, a.nodo_destino
+            SELECT DISTINCT a.nodo_origen, a.nodo_destino, a.puntuacion
             FROM arista a
             JOIN nodo n ON a.nodo_origen = n.id_nodo
             WHERE n.id_mapa = ${mapId};

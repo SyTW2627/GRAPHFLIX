@@ -38,7 +38,7 @@ export async function guardarGrafo(
     const obraToNodo = new Map<number, number>( nodos.map(n => [Number(n.id_obra), Number(n.id_nodo)]) );
 
     // 4. Crear aristas únicas y ordenadas (nodo_destino > nodo_origen)
-    const aristasUnicas = new Map<string,{ nodo_origen: number; nodo_destino: number }>();
+    const aristasUnicas = new Map<string,{ nodo_origen: number; nodo_destino: number; puntuacion: number }>();
 
     for (const r of relacionesTotales) {
         const a = obraToNodo.get(Number(r.obra_origen_id));
@@ -46,10 +46,13 @@ export async function guardarGrafo(
 
         if (!a || !b || a === b) continue;
 
+        const puntuacion = r.puntuacion;
+        if (puntuacion === undefined) continue;
+
         const nodo_origen = Math.min(a, b);
         const nodo_destino = Math.max(a, b);
 
-        aristasUnicas.set(`${nodo_origen}-${nodo_destino}`, { nodo_origen, nodo_destino });
+        aristasUnicas.set(`${nodo_origen}-${nodo_destino}`, { nodo_origen, nodo_destino, puntuacion });
     }
 
     // 5. Insertar aristas

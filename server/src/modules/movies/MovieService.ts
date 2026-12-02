@@ -62,7 +62,7 @@ export class MovieService {
         return await this.movieRepository.deleteSimilitudObra();
     }
 
-    async findMovieDetails(movieId: number): Promise<MovieDetail | null> {
-        return await this.movieRepository.getMovieDetails(movieId);
+    async findMovieDetails(movieId: number, userId: number): Promise<MovieDetail | null> {
+        return await this.movieRepository.getMovieDetails(movieId, userId);
     }
 }

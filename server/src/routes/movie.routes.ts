@@ -6,7 +6,7 @@ import { MovieService } from "../modules/movies/MovieService";
 import { authMiddleware } from "../auth/auth.middleware";
 
 
-export const movies = new Hono();
+export const movies = new Hono<{ Variables: { id_usuario: number } }>();
 
 const movieRepository = new MovieRepository();
 const movieService = new MovieService(movieRepository);
@@ -80,14 +80,15 @@ movies.get("/movies/popular", async (c) => {
     return c.json(populares, 200);
 });
 
-movies.get("/movies/:id_obra", async (c) => {
+movies.get("/movies/:id_obra", authMiddleware, async (c) => {
+  const userId = c.get("id_usuario");
   const id_obra = Number(c.req.param("id_obra"));
 
   if (!Number.isInteger(id_obra) || id_obra <= 0) {
     throw new ValidationError("ID inválido");
   }
 
-  const obra = await movieService.findMovieDetails(id_obra);
+  const obra = await movieService.findMovieDetails(id_obra, userId);
   if (!obra) {
     throw new NotFoundError("Obra no encontrada");
   }

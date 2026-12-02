@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS nodo (
 CREATE TABLE IF NOT EXISTS arista (
     nodo_origen INTEGER NOT NULL,
     nodo_destino INTEGER NOT NULL,
+    puntuacion DOUBLE PRECISION,
     PRIMARY KEY (nodo_origen, nodo_destino),
     CONSTRAINT fk_nodo_origen FOREIGN KEY (nodo_origen)
         REFERENCES nodo(id_nodo) ON DELETE CASCADE,

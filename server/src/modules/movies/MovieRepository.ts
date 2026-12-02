@@ -21,8 +21,8 @@ export class MovieRepository {
             FROM obra o
             LEFT JOIN favorita f ON f.id_obra = o.id_obra
             WHERE o.imagen_url IS NOT NULL
-            GROUP BY o.id_obra, o.titulo, o.ano_publicacion, o.imagen_url
-            ORDER BY total_favoritos DESC, o.titulo ASC
+            GROUP BY o.id_obra, o.titulo, o.ano_publicacion, o.imagen_url, o.rating
+            ORDER BY total_favoritos DESC, o.rating DESC NULLS LAST, o.titulo ASC
             LIMIT ${limit}
         `;
 
@@ -97,7 +97,7 @@ export class MovieRepository {
         `;
     }
 
-    async getMovieDetails(movieId: number): Promise<MovieDetail | null> {
+    async getMovieDetails(movieId: number, userId: number): Promise<MovieDetail | null> {
         const [obra] = await sql`
             SELECT id_obra, titulo, ano_publicacion, descripcion, imagen_url, rating
             FROM obra
@@ -137,25 +137,50 @@ export class MovieRepository {
             ORDER BY o.ano_publicacion, o.titulo
         `;
 
-        const similares = await sql<SimilarMovie[]>`
-            SELECT o.id_obra, o.titulo, o.ano_publicacion, o.imagen_url, r.puntuacion
-            FROM (
-                SELECT id_otra, MAX(puntuacion) AS puntuacion
-                FROM (
-                    SELECT obra_destino_id AS id_otra, puntuacion
-                    FROM similitud_obra
-                    WHERE obra_origen_id = ${movieId}
-                    UNION ALL
-                    SELECT obra_origen_id AS id_otra, puntuacion
-                    FROM similitud_obra
-                    WHERE obra_destino_id = ${movieId}
-                ) t
-                GROUP BY id_otra
-            ) r
-            JOIN obra o ON o.id_obra = r.id_otra
-            ORDER BY r.puntuacion DESC
+        // 1. Aristas reales del grafo del usuario (las 4 de mayor porcentaje)
+        const delGrafo = await sql<SimilarMovie[]>`
+            SELECT o.id_obra, o.titulo, o.ano_publicacion, o.imagen_url, a.puntuacion
+            FROM mapa m
+            JOIN nodo n ON n.id_mapa = m.id_mapa AND n.id_obra = ${movieId}
+            JOIN arista a ON a.nodo_origen = n.id_nodo OR a.nodo_destino = n.id_nodo
+            JOIN nodo v ON v.id_nodo = CASE WHEN a.nodo_origen = n.id_nodo
+                                            THEN a.nodo_destino ELSE a.nodo_origen END
+            JOIN obra o ON o.id_obra = v.id_obra
+            WHERE m.id_usuario = ${userId}
+            AND a.puntuacion IS NOT NULL
+            ORDER BY a.puntuacion DESC
             LIMIT 4
         `;
+
+        let similares: SimilarMovie[] = [...delGrafo];
+
+        // 2. Si faltan para llegar a 4, se rellena con las más similares del catálogo
+        if (similares.length < 4) {
+            const excluir = [movieId, ...similares.map((s) => s.id_obra)];
+
+            const relleno = await sql<SimilarMovie[]>`
+                SELECT o.id_obra, o.titulo, o.ano_publicacion, o.imagen_url, r.puntuacion
+                FROM (
+                    SELECT id_otra, MAX(puntuacion) AS puntuacion
+                    FROM (
+                        SELECT obra_destino_id AS id_otra, puntuacion
+                        FROM similitud_obra
+                        WHERE obra_origen_id = ${movieId}
+                        UNION ALL
+                        SELECT obra_origen_id AS id_otra, puntuacion
+                        FROM similitud_obra
+                        WHERE obra_destino_id = ${movieId}
+                    ) t
+                    GROUP BY id_otra
+                ) r
+                JOIN obra o ON o.id_obra = r.id_otra
+                WHERE o.id_obra <> ALL(${excluir})
+                ORDER BY r.puntuacion DESC
+                LIMIT ${4 - similares.length}
+            `;
+
+            similares = [...similares, ...relleno];
+        }
 
         return {
             id_obra: obra.id_obra,
@@ -169,7 +194,7 @@ export class MovieRepository {
             reparto: personas.filter(p => p.tipo === 'actor').map(p => p.nombre),
             sagas: sagas.map(s => s.saga),
             peliculas_saga: [...peliculasSaga],
-            peliculas_similares: [...similares]
+            peliculas_similares: similares
         }  as MovieDetail;
     } 
        

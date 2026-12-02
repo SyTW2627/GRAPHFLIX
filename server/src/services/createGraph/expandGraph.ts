@@ -77,7 +77,7 @@ export async function expandirGrafo(peliculasSemilla: Pelicula[]) {
             // Se añade la relacion a relacionesVisitadas
             if (!relacionesVisitadas.has(clave)) {
                 relacionesVisitadas.add(clave);
-                relacionesTotales.push({ obra_origen_id: origen, obra_destino_id: destino });
+                relacionesTotales.push({ obra_origen_id: origen, obra_destino_id: destino, puntuacion: r.puntuacion ?? 0 });
             }
 
             // Se comprueba si origen y destino están en visitados y si no están se añaden y se añaden a nuevosIdsNivel
