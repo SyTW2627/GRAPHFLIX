@@ -222,7 +222,7 @@ function MovieScreen() {
                         const pct = Math.round(p.puntuacion * 100);
                         return (
                           <li key={p.id_obra}>
-                            <Link to={`/movie/${p.id_obra}`} className="movie-related-item">
+                            <Link to={`/pelicula/${p.id_obra}`} className="movie-related-item">
                               {p.imagen_url ? (
                                 <img
                                   className="movie-related-poster"

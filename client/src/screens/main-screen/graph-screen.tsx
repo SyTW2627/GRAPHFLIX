@@ -31,7 +31,7 @@ function GraphScreen() {
   const [searching, setSearching] = useState(false);
   const [pendingFavoriteId, setPendingFavoriteId] = useState<number | null>(null);
   const [actionError, setActionError] = useState("");
-
+  const [hoveredMovieId, setHoveredMovieId] = useState<number | null>(null);
   // En movil
   const isMobile = () => window.matchMedia("(max-width: 700px)").matches;
 
@@ -224,6 +224,7 @@ function GraphScreen() {
           actionError={actionError}
           onToggleFavorite={handleToggleFavorite}
           onOpenMovie={handleOpenMovie}
+          onHoverMovie={setHoveredMovieId}
         />
 
         <main className="graph-main">
@@ -239,7 +240,7 @@ function GraphScreen() {
             )}
             {!loading && !error && graph && visibleGraph && hayPeliculas && summary.movies > 0 && (
               <>
-                <Graph nodes={visibleGraph.nodes} edges={visibleGraph.edges} onSelectMovie={handleOpenMovie} />
+                <Graph nodes={visibleGraph.nodes} edges={visibleGraph.edges} onSelectMovie={handleOpenMovie} hoveredMovieId={hoveredMovieId} />
                 {graph.isColdStart && (
                   <p className="graph-notice">
                     Estas son las películas más populares. Añade favoritas para ver recomendaciones.

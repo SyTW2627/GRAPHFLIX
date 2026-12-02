@@ -78,7 +78,7 @@ export async function getPopularMovies(limit = 12): Promise<MovieResult[]> {
 
 // get /movies/:id_obra
 export async function getMovieById(idObra: number, signal?: AbortSignal): Promise<MovieDetail> {
-    const response = await fetch(`${API_URL}/movies/${idObra}`, { signal });
+    const response = await fetch(`${API_URL}/movies/${idObra}`, { signal, credentials: "include" });
     const result = await response.json().catch(() => ({}));
 
     if (!response.ok) {

@@ -1,5 +1,7 @@
-import { useEffect, useRef } from "react";
+
+import { useEffect, useRef, useMemo } from "react";
 import { Network, type Edge, type Node, type Options } from "vis-network";
+import { DataSet } from "vis-data";
 import type { GraphEdge, GraphNode } from "../../services/graph.service";
 import logo from "../../assets/logo-graphflix.png";
 import "./graph.css";
@@ -8,6 +10,7 @@ interface GraphProps {
   nodes: GraphNode[];
   edges: GraphEdge[];
   onSelectMovie?: (idObra: number) => void;
+  hoveredMovieId?: number | null;
 }
 
 // nodo central
@@ -23,8 +26,8 @@ const PLACEHOLDER = "data:image/svg+xml;charset=utf-8," +
   );
 
 // tamaño de cada nodo
-const ROOT_SIZE = 50;   // nodo raiz
-const SHRINK = 0.80;    // cada nivel es un 80% del anterior
+const ROOT_SIZE = 50;
+const SHRINK = 0.80;
 const MIN_SIZE = 20;
 
 function sizeForLevel(nivel: number): number {
@@ -57,7 +60,7 @@ function toVisNode(n: GraphNode): Node {
     image: n.imagen_url ?? PLACEHOLDER,
     brokenImage: PLACEHOLDER,
     size: sizeForLevel(n.nivel),
-    borderWidth: esFavorita ? 2 : 2,
+    borderWidth: 2,
     x: n.pos_x,
     y: n.pos_y,
     color: {
@@ -68,7 +71,7 @@ function toVisNode(n: GraphNode): Node {
   };
 }
 
-// convierte una arista del servidor { source, destiny } en una de vis { from, to }
+// convierte una arista del servidor en una de vis
 function toVisEdge(e: GraphEdge, index: number): Edge {
   const desdeCentro = e.source === CENTRAL_ID;
   return {
@@ -76,7 +79,10 @@ function toVisEdge(e: GraphEdge, index: number): Edge {
     from: e.source,
     to: e.destiny,
     width: 6,
-    color: { color: desdeCentro ? "#6d3fd9" : "#cfc9e6", highlight: "#6d3fd9" },
+    color: {
+      color: desdeCentro ? "#6d3fd9" : "#cfc9e6",
+      highlight: "#6d3fd9"
+    },
   };
 }
 
@@ -90,45 +96,196 @@ const OPTIONS: Options = {
   edges: { width: 1, smooth: false },
 };
 
-function Graph({ nodes, edges, onSelectMovie }: GraphProps) {
+function Graph({ nodes, edges, onSelectMovie, hoveredMovieId }: GraphProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const networkRef = useRef<Network | null>(null);
+  const visNodesRef = useRef<DataSet<Node> | null>(null);
+  const visEdgesRef = useRef<DataSet<Edge> | null>(null);
   const onSelectMovieRef = useRef(onSelectMovie);
-  
+
   useEffect(() => {
     onSelectMovieRef.current = onSelectMovie;
   }, [onSelectMovie]);
 
+  // Identifica el nodo seleccionado y sus conexiones.
+  const highlighted = useMemo(() => {
+    if (hoveredMovieId === null || hoveredMovieId === undefined) {
+      return null;
+    }
+
+    const movieNode = nodes.find(
+      (n) => n.id_obra === hoveredMovieId
+    );
+
+    if (!movieNode) return null;
+
+    const connectedEdges = edges.filter(
+      (e) =>
+        e.source === movieNode.id_nodo ||
+        e.destiny === movieNode.id_nodo
+    );
+
+    const connectedNodeIds = new Set<number>([
+      movieNode.id_nodo,
+    ]);
+
+    connectedEdges.forEach((e) => {
+      connectedNodeIds.add(e.source);
+      connectedNodeIds.add(e.destiny);
+    });
+
+    return {
+      nodeId: movieNode.id_nodo,
+      nodeIds: connectedNodeIds,
+      edgeIds: new Set(
+        connectedEdges.map((e) => edges.indexOf(e))
+      ),
+    };
+  }, [nodes, edges, hoveredMovieId]);
+
+  // Crea la red.
   useEffect(() => {
     if (!containerRef.current) return;
+
+    const visNodes = new DataSet<Node>(
+      nodes.map(toVisNode)
+    );
+
+    const visEdges = new DataSet<Edge>(
+      edges.map(toVisEdge)
+    );
+
+    visNodesRef.current = visNodes;
+    visEdgesRef.current = visEdges;
 
     const network = new Network(
       containerRef.current,
       {
-        nodes: nodes.map(toVisNode),
-        edges: edges.map(toVisEdge),
+        nodes: visNodes,
+        edges: visEdges,
       },
       OPTIONS
     );
 
-    // lo centra en la pantalla
-    network.once("afterDrawing", () => network.fit({ animation: false }));
+    networkRef.current = network;
+
+    network.once("afterDrawing", () => {
+      network.fit({ animation: false });
+    });
 
     network.on("click", (params) => {
       if (params.nodes.length === 0) return;
-        const clicked = nodes.find((n) => n.id_nodo === params.nodes[0]);
-        if (!clicked || clicked.id_nodo === CENTRAL_ID || clicked.id_obra === null) return;
-        onSelectMovieRef.current?.(clicked.id_obra);
+
+      const clicked = nodes.find(
+        (n) => n.id_nodo === params.nodes[0]
+      );
+
+      if (
+        !clicked ||
+        clicked.id_nodo === CENTRAL_ID ||
+        clicked.id_obra === null
+      ) return;
+
+      onSelectMovieRef.current?.(clicked.id_obra);
     });
 
     network.on("hoverNode", (params) => {
-      if (params.node !== CENTRAL_ID) containerRef.current!.style.cursor = "pointer";
-    });
-    network.on("blurNode", () => {
-      containerRef.current!.style.cursor = "default";
+      if (params.node !== CENTRAL_ID && containerRef.current) {
+        containerRef.current.style.cursor = "pointer";
+      }
     });
 
-    return () => network.destroy();
+    network.on("blurNode", () => {
+      if (containerRef.current) {
+        containerRef.current.style.cursor = "default";
+      }
+    });
+
+    return () => {
+      network.destroy();
+      networkRef.current = null;
+      visNodesRef.current = null;
+      visEdgesRef.current = null;
+    };
   }, [nodes, edges]);
+
+  // Actualiza estilos y centra la cámara al hacer hover.
+  useEffect(() => {
+    const network = networkRef.current;
+    const visNodes = visNodesRef.current;
+    const visEdges = visEdgesRef.current;
+
+    if (!network || !visNodes || !visEdges) return;
+
+    // Restaurar aspecto original.
+    if (!highlighted) {
+      network.unselectAll();
+
+      visNodes.update(
+        nodes.map((n) => ({
+          ...toVisNode(n),
+          opacity: 1,
+        }))
+      );
+
+      visEdges.update(
+        edges.map((e, index) => ({
+          ...toVisEdge(e, index),
+          color: {
+            color: e.source === CENTRAL_ID ? "#6d3fd9" : "#cfc9e6",
+            opacity: 1,
+          },
+        }))
+      );
+
+      network.fit({
+        animation: {
+          duration: 400,
+          easingFunction: "easeInOutQuad",
+        },
+      });
+
+      return;
+    }
+
+    // Resaltar la película y sus conexiones.
+    visNodes.update(
+      nodes.map((n) => {
+        const isConnected = highlighted.nodeIds.has(n.id_nodo);
+        const isTarget = n.id_nodo === highlighted.nodeId;
+
+        return {
+          ...toVisNode(n),
+          opacity: isConnected ? 1 : 0.12,
+          borderWidth: isTarget ? 5 : isConnected ? 3 : 1,
+        };
+      })
+    );
+
+    visEdges.update(
+      edges.map((e, index) => {
+        const isConnected = highlighted.edgeIds.has(index);
+
+        return {
+          ...toVisEdge(e, index),
+          color: {
+            color: isConnected ? "#6d3fd9" : "#cfc9e6",
+            opacity: isConnected ? 1 : 0.08,
+          },
+          width: isConnected ? 6 : 1,
+        };
+      })
+    );
+
+    // Centrar sin acumular aumentos de zoom.
+    network.focus(highlighted.nodeId, {
+      scale: 0.7,
+      animation: {
+        duration: 400,
+        easingFunction: "easeInOutQuad",
+      },
+    });
+  }, [highlighted, nodes, edges]);
 
   return <div ref={containerRef} className="graph-vis" />;
 }

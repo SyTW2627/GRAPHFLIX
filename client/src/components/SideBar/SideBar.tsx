@@ -29,6 +29,7 @@ interface SideBarProps {
   actionError: string;
   onToggleFavorite: (movie: MovieResult) => void;
   onOpenMovie: (idObra: number) => void;
+  onHoverMovie: (idObra: number | null) => void;
 }
 
 type ListKey = "genres" | "directors" | "actors";
@@ -104,6 +105,7 @@ function SideBar({
   actionError,
   onToggleFavorite,
   onOpenMovie,
+  onHoverMovie,
 }: SideBarProps) {
   const [filtersOpen, setFiltersOpen] = useState(true);
 
@@ -167,6 +169,10 @@ function SideBar({
                           className="search-item-title search-item-title--link"
                           role="link"
                           tabIndex={0}
+                          onMouseEnter={() => onHoverMovie(movie.id_obra)}
+                          onMouseLeave={() => onHoverMovie(null)}
+                          onFocus={() => onHoverMovie(movie.id_obra)}
+                          onBlur={() => onHoverMovie(null)}
                           onClick={() => onOpenMovie(movie.id_obra)}
                           onKeyDown={(e) => {
                             if (e.key === "Enter") onOpenMovie(movie.id_obra);
