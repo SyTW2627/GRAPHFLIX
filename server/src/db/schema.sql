@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS obra (
     titulo VARCHAR(255) NOT NULL,
     ano_publicacion INTEGER,
     descripcion TEXT,
-    imagen_url TEXT
+    imagen_url TEXT,
+    rating DOUBLE PRECISION
 );
 
 CREATE TABLE IF NOT EXISTS persona (

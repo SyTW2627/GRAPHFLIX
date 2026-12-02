@@ -1,6 +1,6 @@
 import { sql } from "../../db/db"; 
 import type {Pelicula} from "../../services/createGraph/type-model";
-import type { MovieDetail } from "./movie.model";
+import type { MovieDetail, SagaMovie, SimilarMovie } from "./movie.model";
 
 export class MovieRepository {
     async getFavoriteMovies(userId: number): Promise<Pelicula[]> {
@@ -99,7 +99,7 @@ export class MovieRepository {
 
     async getMovieDetails(movieId: number): Promise<MovieDetail | null> {
         const [obra] = await sql`
-            SELECT id_obra, titulo, ano_publicacion, descripcion, imagen_url
+            SELECT id_obra, titulo, ano_publicacion, descripcion, imagen_url, rating
             FROM obra
             WHERE id_obra = ${movieId}
         `;
@@ -127,16 +127,49 @@ export class MovieRepository {
             WHERE so.id_obra = ${movieId}
         `;
 
+        const peliculasSaga = await sql<SagaMovie[]>`
+            SELECT DISTINCT o.id_obra, o.titulo, o.ano_publicacion, o.imagen_url
+            FROM saga_obra mia
+            JOIN saga_obra otras ON otras.id_saga = mia.id_saga
+            JOIN obra o ON o.id_obra = otras.id_obra
+            WHERE mia.id_obra = ${movieId}
+            AND o.id_obra <> ${movieId}
+            ORDER BY o.ano_publicacion, o.titulo
+        `;
+
+        const similares = await sql<SimilarMovie[]>`
+            SELECT o.id_obra, o.titulo, o.ano_publicacion, o.imagen_url, r.puntuacion
+            FROM (
+                SELECT id_otra, MAX(puntuacion) AS puntuacion
+                FROM (
+                    SELECT obra_destino_id AS id_otra, puntuacion
+                    FROM similitud_obra
+                    WHERE obra_origen_id = ${movieId}
+                    UNION ALL
+                    SELECT obra_origen_id AS id_otra, puntuacion
+                    FROM similitud_obra
+                    WHERE obra_destino_id = ${movieId}
+                ) t
+                GROUP BY id_otra
+            ) r
+            JOIN obra o ON o.id_obra = r.id_otra
+            ORDER BY r.puntuacion DESC
+            LIMIT 4
+        `;
+
         return {
             id_obra: obra.id_obra,
             titulo: obra.titulo,
             ano_publicacion: obra.ano_publicacion,
             descripcion: obra.descripcion,
             imagen_url: obra.imagen_url,
+            rating: obra.rating,
             generos: generos.map(g => g.genero),
             directores: personas.filter(p => p.tipo === 'director').map(p => p.nombre),
             reparto: personas.filter(p => p.tipo === 'actor').map(p => p.nombre),
-            sagas: sagas.map(s => s.saga)
+            sagas: sagas.map(s => s.saga),
+            peliculas_saga: [...peliculasSaga],
+            peliculas_similares: [...similares]
         }  as MovieDetail;
     } 
        

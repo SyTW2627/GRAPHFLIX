@@ -74,6 +74,7 @@ await sql.begin(async (texto) => {
         ano_publicacion: year === null ? null : Math.trunc(year),
         descripcion: clean(r.synopsis),
         imagen_url: clean(r.poster_url),
+        rating: num(r.rating),
         };
     });
     for (const c of chunks(obras)) await texto`INSERT INTO obra ${texto(c)}`;
