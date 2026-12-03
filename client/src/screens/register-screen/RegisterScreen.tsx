@@ -60,7 +60,7 @@ function RegisterScreen() {
 
   return (
     <>
-      <Header />
+      <Header isabout={true}/>
 
       <div className="register-container">
         <img

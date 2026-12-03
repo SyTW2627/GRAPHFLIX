@@ -44,7 +44,7 @@ function LoginScreen() {
 
   return (
     <>
-      <Header />
+      <Header isabout={true}/>
 
       <div className="login-container">
         <img

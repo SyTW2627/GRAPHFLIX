@@ -8,7 +8,7 @@ import RedMorada from "../../assets/RedMorada.png";
 function LandingScreen() {
   return (
     <>
-      <Header isLanding={true} />
+      <Header isLanding={true} isabout={true} />
       <main className="landing-container">
         {/*SECCIÓN LANDING */}
         <section className="landing-section">

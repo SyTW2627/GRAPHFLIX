@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import "./Header.css";
 import logo from "../../assets/logo-graphflix.png";
 
-function Header({ isLanding = false , isonboarding = false}) {
+function Header({ isLanding = false , isonboarding = false, isabout = false}) {
   return (
     <header className="navbar">
       <div className="navbar-brand">
@@ -28,6 +28,16 @@ function Header({ isLanding = false , isonboarding = false}) {
         </nav>
       )}
       {!isonboarding && (
+        <nav className="navbar-actions">
+          <Link to="/login" className="nav-btn btn-secondary">
+            Iniciar sesión
+          </Link>
+          <Link to="/register" className="nav-btn btn-primary">
+            Registrarse
+          </Link>
+        </nav>
+      )}
+      {!isabout && (
         <nav className="navbar-actions">
           <Link to="/login" className="nav-btn btn-secondary">
             Iniciar sesión
