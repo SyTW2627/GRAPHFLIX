@@ -9,7 +9,7 @@ import Mision from "../../assets/Mision.png";
 function AboutScreen() {
   return (
     <>
-      <Header isLanding={true} />
+      <Header isabout={true}/>
 
       <main className="origin-container">
         {/* 1. SECCIÓN ORIGEN EN 2 COLUMNAS */}
