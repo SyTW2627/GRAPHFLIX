@@ -191,8 +191,8 @@ describe("MapService", () => {
     describe("createMapEdges()", () => {
         it("debería crear varias aristas", async () => {
             const edges = [
-                { nodo_origen: 1, nodo_destino: 2 },
-                { nodo_origen: 2, nodo_destino: 3 },
+                { nodo_origen: 1, nodo_destino: 2, puntuacion: 0.8 },
+                { nodo_origen: 2, nodo_destino: 3, puntuacion: 0.5 },
             ];
 
             const createdEdges = [
@@ -294,7 +294,7 @@ describe("MapService", () => {
             mapRepository.findById.mockResolvedValue(mockMap);
             mapRepository.getNodesWithInfoByMapId.mockResolvedValue(nodes);
             mapRepository.getEdgesByMapId.mockResolvedValue([
-                { nodo_origen: 1, nodo_destino: 2 },
+                { nodo_origen: 1, nodo_destino: 2, puntuacion: 0.8 }
             ]);
             mapRepository.countGenresByMapId.mockResolvedValue(2);
 
@@ -302,8 +302,8 @@ describe("MapService", () => {
 
             expect(result.isColdStart).toBe(false);
             expect(result.edges).toEqual([
-                { source: 0, destiny: 1 },
-                { source: 1, destiny: 2 },
+                { source: 0, destiny: 1, puntuacion: 1 },
+                { source: 1, destiny: 2, puntuacion: 0.8 }
             ]);
         });
 
@@ -331,7 +331,7 @@ describe("MapService", () => {
 
             expect(result.isColdStart).toBe(true);
             expect(result.edges).toEqual([
-                { source: 0, destiny: 1 },
+                { source: 0, destiny: 1, puntuacion: 1 },
             ]);
         });
 

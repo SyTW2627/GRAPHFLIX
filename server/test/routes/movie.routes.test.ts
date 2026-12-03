@@ -320,14 +320,16 @@ describe("Movie Routes", () => {
   describe("GET /movies/:id_obra", () => {
 
     it("debería devolver los detalles de la película", async () => {
+      const agent = await createAuthenticatedAgent();
       const movie = await addMovie({
         generos: ["Drama", "Accion"],
         directores: ["Director"],
         reparto: ["Actor1", "Actor2"],
         saga: "Saga",
+        rating: 8.0,
       });
 
-      const response = await request(server).get(`/movies/${movie.id_obra}`);
+      const response = await agent.get(`/movies/${movie.id_obra}`);
 
       expect(response.status).toBe(200);
       expect(response.body.id_obra).toBe(movie.id_obra);
@@ -339,12 +341,14 @@ describe("Movie Routes", () => {
       expect(response.body.directores).toEqual(movie.directores);
       expect([...response.body.reparto].sort()).toEqual([...movie.reparto].sort());
       expect(response.body.sagas).toEqual([movie.saga]);
+      expect(response.body.rating).toBe(movie.rating);
     });
 
     it("debería devolver listas vacías si la película no tiene relaciones", async () => {
+      const agent = await createAuthenticatedAgent();
       const movie = await addMovie();
 
-      const response = await request(server).get(`/movies/${movie.id_obra}`);
+      const response = await agent.get(`/movies/${movie.id_obra}`);
 
       expect(response.status).toBe(200);
       expect(response.body.generos).toEqual([]);
@@ -356,7 +360,8 @@ describe("Movie Routes", () => {
     it.each(["abc", "0", "-5", "1.5"])(
       "debería rechazar un ID no válido (%s)",
       async (id) => {
-        const response = await request(server).get(`/movies/${id}`);
+        const agent = await createAuthenticatedAgent();
+        const response = await agent.get(`/movies/${id}`);
 
         expect(response.status).toBe(400);
         expect(response.body.error.code).toBe("VALIDATION_ERROR");
@@ -365,7 +370,8 @@ describe("Movie Routes", () => {
     );
 
     it("debería devolver 404 si la película no existe", async () => {
-      const response = await request(server).get("/movies/2147483647");
+      const agent = await createAuthenticatedAgent();
+      const response = await agent.get("/movies/2147483647");
 
       expect(response.status).toBe(404);
       expect(response.body.error.code).toBe("NOT_FOUND");
