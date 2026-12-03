@@ -67,9 +67,12 @@ describe("MovieRepository", () => {
         directores: ["Director"],
         reparto: ["Actor1", "Actor2"],
         saga: "Saga",
+        rating: 4.5,
       });
 
-      const details = await movieRepository.getMovieDetails(movie.id_obra);
+      const user = await addUser();
+
+      const details = await movieRepository.getMovieDetails(movie.id_obra, user.id_usuario);
 
       expect(details).not.toBeNull();
       expect(details?.id_obra).toBe(movie.id_obra);
@@ -81,6 +84,7 @@ describe("MovieRepository", () => {
       expect(details?.directores).toEqual(movie.directores);
       expect([...details!.reparto].sort()).toEqual([...movie.reparto].sort());
       expect(details?.sagas).toEqual([movie.saga]);
+      expect(details?.rating).toBe(4.5);
     });
 
     it("debería separar los directores del reparto", async () => {
@@ -89,7 +93,9 @@ describe("MovieRepository", () => {
         reparto: ["Actor"],
       });
 
-      const details = await movieRepository.getMovieDetails(movie.id_obra);
+      const user = await addUser();
+
+      const details = await movieRepository.getMovieDetails(movie.id_obra, user.id_usuario);
 
       expect(details?.directores).toEqual(movie.directores);
       expect(details?.reparto).toEqual(movie.reparto);
@@ -100,7 +106,9 @@ describe("MovieRepository", () => {
     it("debería devolver listas vacías si la película no tiene relaciones", async () => {
       const movie = await addMovie();
 
-      const details = await movieRepository.getMovieDetails(movie.id_obra);
+      const user = await addUser();
+
+      const details = await movieRepository.getMovieDetails(movie.id_obra, user.id_usuario);
 
       expect(details?.generos).toEqual([]);
       expect(details?.directores).toEqual([]);
@@ -115,7 +123,9 @@ describe("MovieRepository", () => {
         imagen_url: null,
       });
 
-      const details = await movieRepository.getMovieDetails(movie.id_obra);
+      const user = await addUser();
+
+      const details = await movieRepository.getMovieDetails(movie.id_obra, user.id_usuario);
 
       expect(details?.ano_publicacion).toBeNull();
       expect(details?.descripcion).toBeNull();
@@ -123,7 +133,7 @@ describe("MovieRepository", () => {
     });
 
     it("debería devolver null si la película no existe", async () => {
-      const details = await movieRepository.getMovieDetails(-1);
+      const details = await movieRepository.getMovieDetails(-1, 1);
 
       expect(details).toBeNull();
     });

@@ -79,9 +79,12 @@ describe("MovieService", () => {
         directores: ["Director"],
         reparto: ["Actor"],
         saga: "Saga",
+        rating: 4.5,
       });
 
-      const result = await movieService.findMovieDetails(movie.id_obra);
+      const user = await addUser();
+
+      const result = await movieService.findMovieDetails(movie.id_obra, user.id_usuario);
 
       expect(result?.id_obra).toBe(movie.id_obra);
       expect(result?.titulo).toBe(movie.titulo);
@@ -90,10 +93,11 @@ describe("MovieService", () => {
       expect(result?.directores).toEqual(movie.directores);
       expect(result?.reparto).toEqual(movie.reparto);
       expect(result?.sagas).toEqual([movie.saga]);
+      expect(result?.rating).toBe(4.5);
     });
 
     it("debería devolver null si la película no existe", async () => {
-      const result = await movieService.findMovieDetails(-999);
+      const result = await movieService.findMovieDetails(-999, 1);
 
       expect(result).toBeNull();
     });

@@ -33,6 +33,7 @@ export interface TestMovieOptions {
   directores?: string[];
   reparto?: string[];
   saga?: string;
+  rating?: number;
 }
 
 // Película creada, con los nombres tal y como se guardaron en la BD.
@@ -51,6 +52,7 @@ export interface TestMovie {
   id_directores: number[];
   id_actores: number[];
   id_sagas: number[];
+  rating?: number;
 }
 
 // Crea una película con sus géneros, director(es), reparto y saga.
@@ -61,10 +63,11 @@ export async function createTestMovie(options: TestMovieOptions = {}): Promise<T
   const ano = options.ano_publicacion !== undefined ? options.ano_publicacion : 2000;
   const descripcion = options.descripcion !== undefined ? options.descripcion : "Sinopsis de prueba";
   const imagen = options.imagen_url !== undefined ? options.imagen_url : "https://example.com/poster.jpg";
-
+  const rating = options.rating !== undefined ? options.rating : 3.0;
+  
   const [obra] = await sql`
-    INSERT INTO obra (titulo, ano_publicacion, descripcion, imagen_url)
-    VALUES (${titulo}, ${ano}, ${descripcion}, ${imagen})
+    INSERT INTO obra (titulo, ano_publicacion, descripcion, imagen_url, rating)
+    VALUES (${titulo}, ${ano}, ${descripcion}, ${imagen}, ${rating})
     RETURNING id_obra
   `;
   const id_obra = obra!.id_obra as number;
@@ -75,6 +78,7 @@ export async function createTestMovie(options: TestMovieOptions = {}): Promise<T
     ano_publicacion: ano,
     descripcion,
     imagen_url: imagen,
+    rating,
     generos: [],
     directores: [],
     reparto: [],

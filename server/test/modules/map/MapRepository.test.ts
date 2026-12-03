@@ -157,8 +157,8 @@ describe("MapRepository", () => {
     describe("createEdges()", () => {
         it("debería crear varias aristas y devolverlas", async () => {
             const edges = [
-                { nodo_origen: 1, nodo_destino: 2 },
-                { nodo_origen: 2, nodo_destino: 3 },
+                { nodo_origen: 1, nodo_destino: 2 , puntuacion: 0.8 },
+                { nodo_origen: 2, nodo_destino: 3 , puntuacion: 0.5 },
             ];
 
             const createdEdges = [

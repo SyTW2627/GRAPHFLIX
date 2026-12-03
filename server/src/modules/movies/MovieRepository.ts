@@ -188,7 +188,7 @@ export class MovieRepository {
             ano_publicacion: obra.ano_publicacion,
             descripcion: obra.descripcion,
             imagen_url: obra.imagen_url,
-            rating: obra.rating,
+            rating: Number(obra.rating),
             generos: generos.map(g => g.genero),
             directores: personas.filter(p => p.tipo === 'director').map(p => p.nombre),
             reparto: personas.filter(p => p.tipo === 'actor').map(p => p.nombre),
