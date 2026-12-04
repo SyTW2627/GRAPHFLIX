@@ -22,7 +22,7 @@ test.describe('Detalle de película', () => {
     await page.locator('.search-item').getByRole('link', { name: 'Titanic', exact: true }).click();
     await expect(page).toHaveURL(/\/pelicula\/\d+$/);
 
-    await page.getByRole('button', { name: /Volver al grafo/ }).click();
+    await page.getByRole('button', { name: /Volver/ }).click();
 
     await expect(page).toHaveURL(/\/grafo$/);
   });
