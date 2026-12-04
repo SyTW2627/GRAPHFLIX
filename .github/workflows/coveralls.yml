@@ -49,7 +49,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        # para sonar
         with:
           fetch-depth: 0
 
@@ -96,11 +95,10 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path-to-lcov: ./server/coverage/lcov.info
 
-      # sonar
       - name: Prepare coverage for Sonar
         run: sed 's|^SF:|SF:server/|' coverage/lcov.info > coverage/lcov.sonar.info
 
       - name: Sonar analysis
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
