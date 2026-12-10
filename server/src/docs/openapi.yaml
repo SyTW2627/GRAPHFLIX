@@ -1,0 +1,1008 @@
+openapi: 3.0.3
+info:
+  title: Graphflix API
+  version: 1.0.0
+  description: |
+    API REST de Graphflix, un recomendador de películas basado en grafos de similitud.
+
+    **Autenticación.** Al iniciar sesión (`POST /users/login`) el servidor devuelve un JWT en la
+    cookie `httpOnly` `access_token` (válida 1 hora). Los endpoints protegidos leen el usuario
+    autenticado de esa cookie, no de los parámetros de la ruta.
+
+    **Similitud.** La puntuación entre dos películas combina la similitud de Jaccard sobre sus
+    características (géneros, personas y sagas) con la similitud de sus embeddings. Un valor más
+    alto indica películas más parecidas.
+
+    **Errores.** Todos los errores comparten el formato `{ "error": { "code", "message" } }`.
+servers:
+  - url: /
+    description: Mismo origen que sirve esta documentación
+
+tags:
+  - name: Usuarios
+    description: Registro, sesión y gestión de cuentas
+  - name: Películas
+    description: Catálogo, búsqueda y ficha de cada obra
+  - name: Favoritos
+    description: Películas favoritas del usuario autenticado
+  - name: Mapas
+    description: Mapas (grafos) guardados por el usuario
+  - name: Recomendaciones
+    description: Grafo de recomendaciones personalizado o de populares
+
+security:
+  - cookieAuth: []
+
+paths:
+  /users/register:
+    post:
+      tags: [Usuarios]
+      summary: Registrar un usuario
+      description: Crea una cuenta nueva. El nombre de usuario y el correo deben ser únicos.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /users/login:
+    post:
+      tags: [Usuarios]
+      summary: Iniciar sesión
+      description: |
+        Valida las credenciales y establece la cookie `access_token` (JWT, `httpOnly`,
+        `SameSite=Lax`, 1 hora de vida). La cookie solo se marca `Secure` en producción.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Sesión iniciada
+          headers:
+            Set-Cookie:
+              description: Cookie con el JWT de sesión.
+              schema:
+                type: string
+                example: access_token=eyJhbGciOi...; Path=/; Max-Age=3600; HttpOnly; SameSite=Lax
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/logout:
+    post:
+      tags: [Usuarios]
+      summary: Cerrar sesión
+      description: Elimina la cookie `access_token`.
+      responses:
+        '200':
+          description: Sesión cerrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Sesión cerrada correctamente
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users:
+    get:
+      tags: [Usuarios]
+      summary: Listar todos los usuarios
+      responses:
+        '200':
+          description: Lista de usuarios (sin hash de contraseña)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/me:
+    patch:
+      tags: [Usuarios]
+      summary: Actualizar el perfil propio
+      description: |
+        Actualiza los datos del usuario autenticado. Se puede enviar cualquier combinación de
+        campos permitidos.
+
+        - Para cambiar la contraseña hay que enviar **a la vez** `password_actual` y
+          `password_nueva` (mínimo 8 caracteres).
+        - Si solo se envían los campos de contraseña, la respuesta es un mensaje de confirmación;
+          en cualquier otro caso se devuelve el usuario actualizado.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMeRequest'
+      responses:
+        '200':
+          description: Perfil actualizado, o contraseña cambiada si solo se enviaron los campos de contraseña
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/PublicUser'
+                  - $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/me/onboarding:
+    patch:
+      tags: [Usuarios]
+      summary: Marcar el onboarding como completado
+      description: Pone `onboarding_completado` a `true` para el usuario autenticado. No requiere cuerpo.
+      responses:
+        '200':
+          description: Usuario con el onboarding completado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador del usuario
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      tags: [Usuarios]
+      summary: Obtener un usuario por ID
+      responses:
+        '200':
+          description: Usuario encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Usuarios]
+      summary: Eliminar un usuario
+      responses:
+        '204':
+          description: Usuario eliminado
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /movies/search:
+    get:
+      tags: [Películas]
+      summary: Buscar películas
+      description: |
+        Búsqueda con filtros combinables (todos opcionales). Devuelve como máximo 30 resultados
+        ordenados por título. Los filtros de texto no distinguen mayúsculas y minúsculas.
+      security: []
+      parameters:
+        - name: q
+          in: query
+          description: Texto contenido en el título
+          schema:
+            type: string
+        - name: genre
+          in: query
+          description: Nombre exacto del género
+          schema:
+            type: string
+        - name: year
+          in: query
+          description: Año de publicación exacto
+          schema:
+            type: integer
+            minimum: 1
+        - name: from
+          in: query
+          description: Año de publicación mínimo (incluido)
+          schema:
+            type: integer
+            minimum: 1
+        - name: to
+          in: query
+          description: Año de publicación máximo (incluido). Debe ser mayor o igual que `from`.
+          schema:
+            type: integer
+            minimum: 1
+        - name: director
+          in: query
+          description: Texto contenido en el nombre del director
+          schema:
+            type: string
+        - name: actor
+          in: query
+          description: Texto contenido en el nombre de un actor
+          schema:
+            type: string
+        - name: saga
+          in: query
+          description: Texto contenido en el nombre de la saga
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Películas que cumplen los filtros
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 30
+                items:
+                  $ref: '#/components/schemas/ObraResumen'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /movies/popular:
+    get:
+      tags: [Películas]
+      summary: Películas más populares
+      description: Ordenadas por número de usuarios que las tienen en favoritos y, en caso de empate, por rating. Solo incluye obras con imagen.
+      security: []
+      parameters:
+        - name: limit
+          in: query
+          description: Número máximo de películas a devolver
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+      responses:
+        '200':
+          description: Películas populares
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ObraPopular'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /movies/{id_obra}:
+    get:
+      tags: [Películas]
+      summary: Ficha completa de una película
+      description: |
+        Devuelve los detalles de la obra, las demás películas de su saga y hasta 4 películas
+        similares. Las similares salen primero de las aristas del mapa del usuario y, si faltan,
+        se completan con las más similares del catálogo.
+      parameters:
+        - name: id_obra
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Detalle de la película
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MovieDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /favorites:
+    post:
+      tags: [Favoritos]
+      summary: Añadir una película a favoritos
+      description: |
+        Añade la película a los favoritos del usuario autenticado y reconstruye su mapa de
+        recomendaciones. Si ya estaba en favoritos no se hace nada y se devuelve 200 igualmente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddFavoriteRequest'
+      responses:
+        '200':
+          description: Película añadida, o ya estaba en favoritos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              examples:
+                añadida:
+                  value:
+                    message: Se ha añadido a favoritos
+                yaExistente:
+                  value:
+                    message: Ya se encuentra en favoritos
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /favorites/batch:
+    post:
+      tags: [Favoritos]
+      summary: Añadir varias películas a favoritos
+      description: |
+        Guarda un lote de favoritos del usuario autenticado (típicamente en el onboarding).
+        Se ignoran los ids no válidos y los ya existentes; hacen falta al menos 3 ids válidos.
+        Si se inserta alguno, se reconstruye el mapa de recomendaciones.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchFavoritesRequest'
+      responses:
+        '200':
+          description: Lote procesado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchFavoritesResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /favorites/{idUsuario}:
+    get:
+      tags: [Favoritos]
+      summary: Listar los favoritos del usuario
+      description: |
+        Devuelve los favoritos ordenados por título. El usuario se toma de la cookie de sesión:
+        el valor de `idUsuario` en la ruta **no se utiliza**.
+      parameters:
+        - $ref: '#/components/parameters/IdUsuarioIgnorado'
+      responses:
+        '200':
+          description: Películas favoritas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ObraResumen'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /favorites/{idUsuario}/{idObra}:
+    delete:
+      tags: [Favoritos]
+      summary: Quitar una película de favoritos
+      description: |
+        Elimina el favorito del usuario autenticado y reconstruye su mapa de recomendaciones.
+        El usuario se toma de la cookie de sesión: `idUsuario` en la ruta **no se utiliza**.
+      parameters:
+        - $ref: '#/components/parameters/IdUsuarioIgnorado'
+        - name: idObra
+          in: path
+          required: true
+          description: Identificador de la película
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: Favorito eliminado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+              example:
+                message: Eliminada de favoritos
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /maps:
+    post:
+      tags: [Mapas]
+      summary: Crear un mapa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateMapRequest'
+      responses:
+        '201':
+          description: Mapa creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Map'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    get:
+      tags: [Mapas]
+      summary: Listar los mapas del usuario
+      responses:
+        '200':
+          description: Mapas del usuario autenticado, ordenados por ID
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Map'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /maps/{id}:
+    parameters:
+      - $ref: '#/components/parameters/MapId'
+    get:
+      tags: [Mapas]
+      summary: Obtener un mapa
+      description: Solo el propietario puede consultarlo; para el resto el mapa «no existe» (404).
+      responses:
+        '200':
+          description: Mapa encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Map'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Mapas]
+      summary: Actualizar nombre o tipo de un mapa
+      description: Hay que enviar al menos `nombre_mapa` o `tipo_mapa`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateMapRequest'
+      responses:
+        '200':
+          description: Mapa actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Map'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Mapas]
+      summary: Eliminar un mapa
+      responses:
+        '204':
+          description: Mapa eliminado
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /maps/{id}/graph:
+    get:
+      tags: [Mapas]
+      summary: Obtener el grafo completo de un mapa
+      description: |
+        Devuelve los nodos (películas con su información y posición) y las aristas (similitud).
+        Se añade un nodo central (`id_nodo` 0, sin `id_obra`) conectado a los nodos raíz: las
+        películas favoritas del usuario o, si no tiene ninguna, las más cercanas al centro
+        (`isColdStart: true`). Las aristas del nodo central tienen puntuación 1 por convención.
+      parameters:
+        - $ref: '#/components/parameters/MapId'
+      responses:
+        '200':
+          description: Grafo del mapa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MapGraph'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /recommendations/{idUsuario}:
+    get:
+      tags: [Recomendaciones]
+      summary: Grafo de recomendaciones de un usuario
+      description: |
+        Construye el grafo de recomendaciones.
+
+        - **Con favoritos** (`isColdStart: false`): parte de las películas favoritas del usuario.
+        - **Sin favoritos** (*cold start*, `isColdStart: true`): parte de las películas más
+          populares, limitadas por `limit`. Si no hay populares, devuelve `nodes` y `edges` vacíos.
+      parameters:
+        - name: idUsuario
+          in: path
+          required: true
+          description: Identificador del usuario
+          schema:
+            type: integer
+            minimum: 1
+        - name: limit
+          in: query
+          description: Número de películas populares usadas en el cold start (no afecta si el usuario tiene favoritos)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 5
+      responses:
+        '200':
+          description: Grafo de recomendaciones
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recommendation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: access_token
+      description: JWT obtenido en `POST /users/login`. Caduca a la hora.
+
+  parameters:
+    MapId:
+      name: id
+      in: path
+      required: true
+      description: Identificador del mapa
+      schema:
+        type: integer
+        minimum: 1
+    IdUsuarioIgnorado:
+      name: idUsuario
+      in: path
+      required: true
+      description: Se exige en la ruta pero se ignora; el usuario real es el de la sesión.
+      schema:
+        type: integer
+        minimum: 1
+
+  responses:
+    BadRequest:
+      description: Datos de entrada no válidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: ID inválido
+    Unauthorized:
+      description: No autenticado o credenciales incorrectas
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: UNAUTHORIZED
+              message: No autenticado
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: NOT_FOUND
+              message: Usuario no encontrado
+    Conflict:
+      description: El recurso ya existe
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              code: CONFLICT
+              message: El correo electrónico ya está registrado
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              description: Código estable del error
+              enum:
+                - VALIDATION_ERROR
+                - UNAUTHORIZED
+                - FORBIDDEN
+                - NOT_FOUND
+                - CONFLICT
+                - HTTP_ERROR
+                - INVALID_JSON
+                - DUPLICATE
+                - FK_VIOLATION
+                - MISSING_FIELD
+                - INVALID_FORMAT
+                - INTERNAL_ERROR
+                - ROUTE_NOT_FOUND
+            message:
+              type: string
+
+    Message:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    PublicUser:
+      type: object
+      required: [id_usuario, nombre_usuario, correo]
+      properties:
+        id_usuario:
+          type: integer
+        nombre_usuario:
+          type: string
+        correo:
+          type: string
+          format: email
+        onboarding_completado:
+          type: boolean
+
+    RegisterRequest:
+      type: object
+      required: [nombre_usuario, correo, password]
+      properties:
+        nombre_usuario:
+          type: string
+        correo:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    LoginRequest:
+      type: object
+      required: [correo, password]
+      properties:
+        correo:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+
+    UpdateMeRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        nombre_usuario:
+          type: string
+        correo:
+          type: string
+          format: email
+        onboarding_completado:
+          type: boolean
+        password_actual:
+          type: string
+          format: password
+        password_nueva:
+          type: string
+          format: password
+          minLength: 8
+
+    ObraResumen:
+      type: object
+      properties:
+        id_obra:
+          type: integer
+        titulo:
+          type: string
+        ano_publicacion:
+          type: integer
+        imagen_url:
+          type: string
+          nullable: true
+
+    ObraPopular:
+      allOf:
+        - $ref: '#/components/schemas/ObraResumen'
+        - type: object
+          properties:
+            total_favoritos:
+              type: integer
+              description: Número de usuarios que la tienen en favoritos
+
+    ObraSimilar:
+      allOf:
+        - $ref: '#/components/schemas/ObraResumen'
+        - type: object
+          properties:
+            puntuacion:
+              type: number
+              description: Puntuación de similitud con la película consultada
+
+    MovieDetail:
+      type: object
+      properties:
+        id_obra:
+          type: integer
+        titulo:
+          type: string
+        ano_publicacion:
+          type: integer
+        descripcion:
+          type: string
+          nullable: true
+        imagen_url:
+          type: string
+          nullable: true
+        rating:
+          type: number
+        generos:
+          type: array
+          items:
+            type: string
+        directores:
+          type: array
+          items:
+            type: string
+        reparto:
+          type: array
+          items:
+            type: string
+        sagas:
+          type: array
+          items:
+            type: string
+        peliculas_saga:
+          type: array
+          description: Otras películas de las mismas sagas, por año
+          items:
+            $ref: '#/components/schemas/ObraResumen'
+        peliculas_similares:
+          type: array
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/ObraSimilar'
+
+    AddFavoriteRequest:
+      type: object
+      required: [id_obra]
+      properties:
+        id_obra:
+          type: integer
+          minimum: 1
+
+    BatchFavoritesRequest:
+      type: object
+      required: [ids_obras]
+      properties:
+        ids_obras:
+          type: array
+          minItems: 3
+          items:
+            type: integer
+            minimum: 1
+          example: [12, 48, 103, 250]
+
+    BatchFavoritesResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Favoritos guardados correctamente
+        recibidos:
+          type: integer
+          description: Ids recibidos en la petición
+        validos:
+          type: integer
+          description: Ids que son enteros positivos
+        insertados:
+          type: integer
+          description: Favoritos realmente creados (excluye los que ya existían)
+
+    Map:
+      type: object
+      properties:
+        id_mapa:
+          type: integer
+        tipo_mapa:
+          type: string
+          nullable: true
+          description: Tipo de mapa, p. ej. `peliculas` o `recommendation`
+        nombre_mapa:
+          type: string
+          nullable: true
+        id_usuario:
+          type: integer
+
+    CreateMapRequest:
+      type: object
+      properties:
+        nombre_mapa:
+          type: string
+        tipo_mapa:
+          type: string
+          example: peliculas
+
+    UpdateMapRequest:
+      type: object
+      minProperties: 1
+      properties:
+        nombre_mapa:
+          type: string
+        tipo_mapa:
+          type: string
+
+    NodoMapa:
+      type: object
+      required: [id_nodo, id_obra, id_mapa, nivel, pos_x, pos_y]
+      properties:
+        id_nodo:
+          type: integer
+          description: 0 para el nodo central
+        id_obra:
+          type: integer
+          nullable: true
+          description: "`null` en el nodo central"
+        id_mapa:
+          type: integer
+        nivel:
+          type: integer
+          description: Distancia al centro en anillos (-1 para el nodo central)
+        pos_x:
+          type: number
+        pos_y:
+          type: number
+        titulo:
+          type: string
+        ano_publicacion:
+          type: integer
+        descripcion:
+          type: string
+          nullable: true
+        imagen_url:
+          type: string
+          nullable: true
+        generos:
+          type: array
+          items:
+            type: string
+        directores:
+          type: array
+          items:
+            type: string
+        reparto:
+          type: array
+          items:
+            type: string
+
+    AristaMapa:
+      type: object
+      required: [source, destiny, puntuacion]
+      properties:
+        source:
+          type: integer
+          description: id_nodo de origen
+        destiny:
+          type: integer
+          description: id_nodo de destino
+        puntuacion:
+          type: number
+          description: Puntuación de similitud entre ambos nodos
+
+    MapGraph:
+      type: object
+      properties:
+        isColdStart:
+          type: boolean
+          description: "`true` si el usuario no tiene favoritos en este mapa"
+        id_mapa:
+          type: integer
+        total_generos:
+          type: integer
+          description: Número de géneros distintos presentes en el mapa
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodoMapa'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/AristaMapa'
+
+    Recommendation:
+      type: object
+      properties:
+        isColdStart:
+          type: boolean
+          description: "`true` si el grafo se ha construido con películas populares por no haber favoritos"
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodoMapa'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/AristaMapa'

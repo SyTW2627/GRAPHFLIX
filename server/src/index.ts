@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { docs } from "./docs/docs";
 import { favorite } from "./routes/favorite.routes";
 import { movies } from "./routes/movie.routes";
 import { recommendations } from "./routes/recommendation.routes";
@@ -14,7 +15,7 @@ app.onError(errorHandler);
 app.notFound(notFoundHandler);
 
 app.get("/", (c) => c.text("Graphflix API funcionando"));
-
+app.route("/", docs);
 app.use(
   "*",
   cors({
