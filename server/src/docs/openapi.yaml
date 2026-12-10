@@ -38,7 +38,10 @@ paths:
     post:
       tags: [Usuarios]
       summary: Registrar un usuario
-      description: Crea una cuenta nueva. El nombre de usuario y el correo deben ser únicos.
+      description: |
+        Crea una cuenta nueva. El nombre de usuario (máx. 50 caracteres) y el correo (máx. 255)
+        deben ser únicos. La longitud máxima no se valida antes de llegar a la base de datos:
+        si se supera, el servidor responde 500.
       security: []
       requestBody:
         required: true
@@ -156,6 +159,16 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: El nombre de usuario o el correo ya pertenecen a otra cuenta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: DUPLICATE
+                  message: El recurso ya existe
 
   /users/me/onboarding:
     patch:
@@ -202,6 +215,7 @@ paths:
     delete:
       tags: [Usuarios]
       summary: Eliminar un usuario
+      description: Borra en cascada sus favoritos y sus mapas (con sus nodos y aristas).
       responses:
         '204':
           description: Usuario eliminado
@@ -534,6 +548,7 @@ paths:
     delete:
       tags: [Mapas]
       summary: Eliminar un mapa
+      description: Borra en cascada sus nodos y aristas.
       responses:
         '204':
           description: Mapa eliminado
@@ -715,17 +730,20 @@ components:
 
     PublicUser:
       type: object
-      required: [id_usuario, nombre_usuario, correo]
+      required: [id_usuario, nombre_usuario, correo, onboarding_completado]
       properties:
         id_usuario:
           type: integer
         nombre_usuario:
           type: string
+          maxLength: 50
         correo:
           type: string
           format: email
+          maxLength: 255
         onboarding_completado:
           type: boolean
+          description: "`false` hasta que el usuario completa el onboarding"
 
     RegisterRequest:
       type: object
@@ -733,9 +751,11 @@ components:
       properties:
         nombre_usuario:
           type: string
+          maxLength: 50
         correo:
           type: string
           format: email
+          maxLength: 255
         password:
           type: string
           format: password
@@ -758,9 +778,11 @@ components:
       properties:
         nombre_usuario:
           type: string
+          maxLength: 50
         correo:
           type: string
           format: email
+          maxLength: 255
         onboarding_completado:
           type: boolean
         password_actual:
@@ -780,6 +802,7 @@ components:
           type: string
         ano_publicacion:
           type: integer
+          nullable: true
         imagen_url:
           type: string
           nullable: true
@@ -811,6 +834,7 @@ components:
           type: string
         ano_publicacion:
           type: integer
+          nullable: true
         descripcion:
           type: string
           nullable: true
@@ -819,6 +843,7 @@ components:
           nullable: true
         rating:
           type: number
+          description: Valoración de la obra; vale 0 si la obra no tiene rating guardado
         generos:
           type: array
           items:
@@ -890,10 +915,12 @@ components:
         tipo_mapa:
           type: string
           nullable: true
+          maxLength: 50
           description: Tipo de mapa, p. ej. `peliculas` o `recommendation`
         nombre_mapa:
           type: string
           nullable: true
+          maxLength: 100
         id_usuario:
           type: integer
 
@@ -902,8 +929,10 @@ components:
       properties:
         nombre_mapa:
           type: string
+          maxLength: 100
         tipo_mapa:
           type: string
+          maxLength: 50
           example: peliculas
 
     UpdateMapRequest:
@@ -912,8 +941,10 @@ components:
       properties:
         nombre_mapa:
           type: string
+          maxLength: 100
         tipo_mapa:
           type: string
+          maxLength: 50
 
     NodoMapa:
       type: object
@@ -939,6 +970,7 @@ components:
           type: string
         ano_publicacion:
           type: integer
+          nullable: true
         descripcion:
           type: string
           nullable: true
@@ -960,6 +992,9 @@ components:
 
     AristaMapa:
       type: object
+      description: |
+        Arista entre dos nodos. Las aristas de similitud cumplen `destiny > source` (restricción de la
+        base de datos); las del nodo central parten de `source` 0.
       required: [source, destiny, puntuacion]
       properties:
         source:
