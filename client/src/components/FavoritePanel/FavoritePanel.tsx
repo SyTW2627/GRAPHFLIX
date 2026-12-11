@@ -1,5 +1,6 @@
 
 import { type Favorite, removeFavorite } from "../../services/favorite.service"; 
+import { Heart } from "lucide-react";
 import "./FavoritePanel.css";
 
 interface FavoritePanelProps {
@@ -30,7 +31,7 @@ function FavoritePanel({ isOpen, onToggle, userId, favorites, onRemoveFavorite, 
         aria-label={isOpen ? "Cerrar favoritos" : "Abrir favoritos"}
         aria-expanded={isOpen}
       >
-        {isOpen ? "›" : "❤"}
+        {isOpen ? "›" : <Heart size={18} fill="currentColor" />}
       </button>
 
       {isOpen && (

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { MovieResult } from "../../services/movie.service";
 import type { FilterOptions, GraphFilters } from "../../utils/filterGraph";
 import { hasActiveFilters, INITIAL_FILTERS } from "../../utils/filterGraph";
+import { Heart } from "lucide-react";
 import "./SideBar.css";
 
 export interface Summary {
@@ -196,7 +197,7 @@ function SideBar({
                         }
                         title={isFav ? "Quitar de favoritos" : "Añadir a favoritos"}
                       >
-                        {isPending ? "…" : isFav ? "♥" : "♡"}
+                        {isPending ? "…" : <Heart size={16} fill={isFav ? "currentColor" : "none"} /> }
                       </button>
                     </li>
                   );

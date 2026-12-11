@@ -44,8 +44,12 @@
   position: absolute;
   top: 0.75rem;
   z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 2rem;
   height: 2rem;
+  padding: 0;
   border: 1px solid var(--gf-border, #e4e1ee);
   border-radius: 0.5rem;
   background: #fff;
@@ -53,6 +57,10 @@
   font-size: 1.2rem;
   line-height: 1;
   cursor: pointer;
+}
+
+.panel-toggle svg {
+  display: block;
 }
 
 .panel-toggle:hover {
@@ -299,16 +307,23 @@
 }
 
 .fav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   width: 2rem;
   height: 2rem;
+  padding: 0;
   border: 1px solid var(--gf-border, #e4e1ee);
   border-radius: 50%;
   background: #fff;
   color: var(--gf-purple, #6d3fd9);
-  font-size: 1.1rem;
   line-height: 1;
   cursor: pointer;
+}
+
+.fav-btn svg {
+  display: block;
 }
 
 .fav-btn:hover:not(:disabled) {
