@@ -17,12 +17,12 @@ git clone <url-del-repo>
 cd GRAPHFLIX
 
 # Server
-cd backend
+cd server
 bun install
 cd ..
 
 # Client
-cd frontend
+cd client
 bun install
 cd ..
 ```

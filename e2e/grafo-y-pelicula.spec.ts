@@ -71,7 +71,7 @@ test.describe('Detalle de película y favoritos', () => {
     await expect(page.getByRole('heading', { name: 'Detalles' })).toBeVisible();
 
     // Comprueba que el botón de volver regresa al grafo
-    await page.getByRole('button', { name: 'Volver al grafo' }).click();
+    await page.getByRole('button', { name: 'Volver' }).click();
     await expect(page).toHaveURL(/\/grafo$/);
   });
 
