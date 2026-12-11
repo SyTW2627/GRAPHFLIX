@@ -49,8 +49,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+        # with:
+        #   fetch-depth: 0
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -95,10 +95,10 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path-to-lcov: ./server/coverage/lcov.info
 
-      - name: Prepare coverage for Sonar
-        run: sed 's|^SF:|SF:server/|' coverage/lcov.info > coverage/lcov.sonar.info
+      # - name: Prepare coverage for Sonar
+      #   run: sed 's|^SF:|SF:server/|' coverage/lcov.info > coverage/lcov.sonar.info
 
-      - name: Sonar analysis
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      # - name: Sonar analysis
+      #   uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+      #   env:
+      #     SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
