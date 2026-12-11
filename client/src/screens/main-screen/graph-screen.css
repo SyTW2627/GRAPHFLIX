@@ -68,9 +68,3 @@
     100% 100%, 100% 100%, 100% 100%,
     180px 180px, 180px 180px, 180px 180px, 180px 180px !important;
 }
-
-@media (max-width: 700px) {
-  .sidebar:not(.sidebar--closed) ~ .favorites--closed {
-    display: none;
-  }
-}
