@@ -61,10 +61,11 @@ userRoutes.post('/users/login', async (c) => {
     "HS256"
   );
 
+  const isProd = Bun.env.NODE_ENV === "production";
   setCookie(c, "access_token", token, {
     httpOnly: true, //Impide que JavaScript del navegador pueda leer la cookie mediante document.cookie. Ayuda a proteger el token frente a ciertos ataques XSS.
-    secure: Bun.env.NODE_ENV === "production", //	Hace que el navegador solo envíe la cookie mediante HTTPS
-    sameSite: "Lax", //Controla cuándo se envía la cookie en peticiones entre sitios.
+    secure: isProd, //	Hace que el navegador solo envíe la cookie mediante HTTPS
+    sameSite: isProd ? "None" : "Lax", //Controla cuándo se envía la cookie en peticiones entre sitios.
     path: "/", //Define para qué rutas del servidor se envía la cookie. / significa todas las rutas.
     maxAge: 3600 //Tiempo de vida de la cookie en segundos. 3600 equivale a una hora.
   });
